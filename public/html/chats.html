@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mundial 2026 – Chat</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link rel="stylesheet" href="../css/chats.css">
+  <style>
+    .status-dot { width:10px;height:10px;border-radius:50%;display:inline-block;margin-left:6px;vertical-align:middle;background:#ccc; }
+    .status-dot.online  { background:#2ecc71; }
+    .status-dot.offline { background:#ccc; }
+    #encryptBadge { font-size:11px;padding:2px 8px;border-radius:12px;margin-left:8px;cursor:pointer;user-select:none;transition:0.2s; }
+    #encryptBadge.on  { background:#2ecc71;color:#fff; }
+    #encryptBadge.off { background:#ddd;color:#666; }
+    #typingIndicator { font-size:11px;color:#888;padding:2px 20px;min-height:16px;font-style:italic; }
+    .requests-badge { position:absolute;top:-4px;right:-4px;background:#e74c3c;color:#fff;font-size:10px;font-weight:700;border-radius:50%;width:18px;height:18px;display:none;align-items:center;justify-content:center;border:2px solid #fff; }
+    .requests-badge.show { display:flex; }
+    .search-results-panel { position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #eee;border-radius:0 0 8px 8px;max-height:300px;overflow-y:auto;z-index:100;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+    .search-results-panel.show { display:block; }
+    .search-result-item { display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;transition:background 0.2s;border-bottom:1px solid #f5f5f5; }
+    .search-result-item:hover { background:#f9f9f9; }
+    .search-result-item .info { flex:1;min-width:0; }
+    .search-result-item .info h6 { margin:0;font-size:13px;font-weight:600; }
+    .search-result-item .info p  { margin:0;font-size:11px;color:#999; }
+    .follow-status-btn { font-size:11px;padding:4px 10px;border-radius:12px;border:none;cursor:pointer;font-weight:600;white-space:nowrap; }
+    .follow-status-btn.follow    { background:#da3742;color:#fff; }
+    .follow-status-btn.pending   { background:#f0f0f0;color:#888; }
+    .follow-status-btn.following { background:#eee;color:#555; }
+    .request-row { border-bottom:1px solid #f5f5f5; }
+    .req-actions { display:flex;gap:8px;padding:0 16px 12px 68px; }
+    .req-accept { flex:1;padding:7px 0;background:#da3742;color:#fff;border:none;border-radius:18px;font-size:13px;font-weight:600;cursor:pointer; }
+    .req-reject { flex:1;padding:7px 0;background:#f0f0f0;color:#555;border:none;border-radius:18px;font-size:13px;font-weight:600;cursor:pointer; }
+    .req-accept:hover { background:#b02a34; }
+    .req-reject:hover { background:#e0e0e0; }
+    .no-contacts-msg { text-align:center;padding:40px 20px;color:#bbb; }
+    .no-contacts-msg i { font-size:40px;color:#e0e0e0;display:block;margin-bottom:10px; }
+    .sidebar-search-wrapper { position:relative; }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <div class="sidebar">
+
+    <!-- PANEL 1: Lista de chats -->
+    <div class="panel" id="chatListPanel">
+      <div class="sidebar-top">
+        <div class="settings-tray" style="border-radius:7px;">
+          <div id="myAvatarContainer" style="cursor:pointer;" onclick="window.location.href='/html/perfil.html'"></div>
+          <span class="settings-tray--right">
+            <i class="material-icons" id="logoutBtn" style="cursor:pointer;" title="Cerrar sesión">logout</i>
+            <i class="material-icons" id="newChatBtn" style="cursor:pointer;" title="Buscar personas">person_search</i>
+            <span style="position:relative;display:inline-flex;">
+              <i class="material-icons" id="requestsBtn" style="cursor:pointer;" title="Solicitudes">notifications</i>
+              <span class="requests-badge" id="requestsBadge">0</span>
+            </span>
+          </span>
+        </div>
+        <div class="search-box">
+          <div class="input-wrapper">
+            <i class="material-icons">search</i>
+            <input placeholder="Buscar chats..." type="text" id="chatSearchInput">
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-list" id="chatSidebarList">
+        <div class="section-heading">Grupos</div>
+        <div id="groupsList"></div>
+        <div class="section-heading">Mensajes</div>
+        <div id="contactsList">
+          <div class="no-contacts-msg">
+            <i class="material-icons">people_outline</i>
+            <p style="font-size:13px;">Cargando contactos...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 2: Buscar usuarios -->
+    <div class="new-chat-panel" id="newChatPanel">
+      <div class="new-chat-header">
+        <span class="back-btn" id="backBtn"><i class="material-icons">arrow_back</i></span>
+        <h6>Buscar personas</h6>
+      </div>
+      <div class="new-chat-search sidebar-search-wrapper">
+        <div class="input-wrapper">
+          <i class="material-icons">search</i>
+          <input placeholder="Buscar por nombre o email..." type="text" id="userSearchInput">
+        </div>
+        <div class="search-results-panel" id="searchResultsPanel"></div>
+      </div>
+      <div class="new-chat-list">
+        <div class="contacts-heading">Escribe para buscar personas</div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: Solicitudes -->
+    <div class="new-chat-panel" id="requestsPanel">
+      <div class="new-chat-header">
+        <span class="back-btn" id="backFromRequests"><i class="material-icons">arrow_back</i></span>
+        <h6>Solicitudes de seguimiento</h6>
+      </div>
+      <div class="new-chat-list" id="requestsList" style="padding:8px 0;">
+        <!-- Se llena dinámicamente -->
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area">
+    <div class="settings-tray">
+      <div class="friend-drawer friend-drawer--grey" style="border-radius:7px;padding:6px 10px;">
+        <div id="chatAvatarContainer" style="cursor:pointer;" onclick="openChatInfo()">
+          <div style="width:50px;height:50px;border-radius:50%;background:#da3742;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;">?</div>
+        </div>
+        <div class="text" style="cursor:pointer;" onclick="openChatInfo()">
+          <h6 id="chatName">Selecciona un chat</h6>
+          <p id="chatSubtitle" style="font-size:11px;color:#555;"><span class="status-dot" id="chatStatusDot"></span></p>
+        </div>
+        <span class="settings-tray--right">
+          <span id="encryptBadge" class="off">🔒 OFF</span>
+          <i class="material-icons" id="callBtn" style="cursor:pointer;">call</i>
+          <i class="material-icons" id="videoBtn" style="cursor:pointer;">videocam</i>
+        </span>
+      </div>
+    </div>
+
+    <div id="typingIndicator"></div>
+
+    <div class="messages-scroll" id="messagesScroll">
+      <div style="text-align:center;padding:60px 20px;color:#ccc;">
+        <i class="material-icons" style="font-size:52px;">chat_bubble_outline</i>
+        <p style="margin:12px 0 0;">Selecciona un contacto para chatear</p>
+      </div>
+    </div>
+
+    <div class="chat-box-tray">
+      <i class="material-icons">sentiment_very_satisfied</i>
+      <input type="text" id="messageInput" placeholder="Escribe tu mensaje...">
+      <i class="material-icons">mic</i>
+      <i class="material-icons" id="sendBtn" style="cursor:pointer;">send</i>
+    </div>
+  </div>
+
+</div>
+
+<!-- VOICE CALL MODAL -->
+<div id="callModal" style="display:none;position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#1a1a2e,#16213e,#0f3460);flex-direction:column;align-items:center;justify-content:space-between;padding:60px 20px 50px;color:#fff;">
+  <div style="text-align:center;">
+    <div id="callAvatarContainer" style="margin:0 auto 20px;"></div>
+    <h2 id="callName" style="margin:0 0 6px;font-size:26px;font-weight:700;">–</h2>
+    <p id="callStatus" style="margin:0;color:rgba(255,255,255,0.6);font-size:14px;">Llamando...</p>
+    <p id="callTimer" style="margin:8px 0 0;font-size:22px;font-weight:300;display:none;">00:00</p>
+  </div>
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);pointer-events:none;">
+    <div class="ripple"></div><div class="ripple" style="animation-delay:0.8s;"></div><div class="ripple" style="animation-delay:1.6s;"></div>
+  </div>
+  <div style="display:flex;gap:36px;align-items:center;position:relative;z-index:1;">
+    <div style="text-align:center;cursor:pointer;" onclick="toggleMute(this)">
+      <div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:28px;" id="muteIcon">mic</i></div>
+      <span style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:8px;display:block;">Mute</span>
+    </div>
+    <div style="text-align:center;cursor:pointer;" onclick="closeCall()">
+      <div style="width:74px;height:74px;border-radius:50%;background:#e74c3c;display:flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:32px;">call_end</i></div>
+      <span style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:8px;display:block;">End</span>
+    </div>
+    <div style="text-align:center;cursor:pointer;" onclick="toggleSpeaker(this)">
+      <div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:28px;" id="speakerIcon">volume_up</i></div>
+      <span style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:8px;display:block;">Speaker</span>
+    </div>
+  </div>
+</div>
+
+<!-- VIDEO CALL MODAL -->
+<div id="videoModal" style="display:none;position:fixed;inset:0;z-index:9999;background:#111;flex-direction:column;overflow:hidden;">
+  <div style="flex:1;background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);display:flex;align-items:center;justify-content:center;position:relative;">
+    <div id="videoAvatarContainer"></div>
+    <div style="position:absolute;top:20px;left:0;right:0;text-align:center;color:#fff;"><p id="videoStatus" style="margin:0;font-size:13px;color:rgba(255,255,255,0.6);">Conectando...</p></div>
+    <p id="videoTimer" style="position:absolute;top:20px;right:20px;margin:0;color:#fff;font-size:18px;font-weight:300;display:none;"></p>
+    <!-- Video remoto (pantalla completa) -->
+    <video id="remoteVideo" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;"></video>
+    <div style="position:absolute;bottom:100px;right:16px;width:90px;height:130px;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,0.4);background:#222;">
+      <video id="localVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>
+    </div>
+    <div style="position:absolute;bottom:80px;left:16px;color:#fff;"><h3 id="videoName" style="margin:0;font-size:20px;font-weight:600;">–</h3></div>
+  </div>
+  <div style="background:rgba(0,0,0,0.85);padding:18px 0 24px;display:flex;justify-content:center;gap:28px;align-items:center;">
+    <div style="text-align:center;cursor:pointer;" onclick="toggleVideoMute(this)">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:26px;color:#fff;" id="videoMicIcon">mic</i></div>
+      <span style="font-size:10px;color:rgba(255,255,255,0.55);margin-top:6px;display:block;">Mute</span>
+    </div>
+    <div style="text-align:center;cursor:pointer;" onclick="closeVideo()">
+      <div style="width:68px;height:68px;border-radius:50%;background:#e74c3c;display:flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:30px;color:#fff;">call_end</i></div>
+      <span style="font-size:10px;color:rgba(255,255,255,0.55);margin-top:6px;display:block;">End</span>
+    </div>
+    <div style="text-align:center;cursor:pointer;" onclick="toggleCamera(this)">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;"><i class="material-icons" style="font-size:26px;color:#fff;" id="cameraIcon">videocam</i></div>
+      <span style="font-size:10px;color:rgba(255,255,255,0.55);margin-top:6px;display:block;">Camera</span>
+    </div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="../js/socket-client.js"></script>
+
+<script type="module">
+  import { auth, db } from '../js/firebase-client.js';
+  import { collection, onSnapshot, doc, getDoc, getDocs,
+           query, where, setDoc, updateDoc, deleteDoc, serverTimestamp }
+    from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+  import { onAuthStateChanged, signOut }
+    from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+
+  let myUid = null;
+  let myData = null;
+  let followsUnsubscribe = null; // ← para evitar múltiples listeners
+
+  function makeAvatar(user, size=50, fontSize=18) {
+    if (user?.photoURL) {
+      return `<img src="${user.photoURL}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex-shrink:0;" alt="">`;
+    }
+    const name = user?.fullname || user?.displayName || user?.username || '?';
+    const initials = name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:#da3742;color:#fff;display:flex;align-items:center;justify-content:center;font-size:${fontSize}px;font-weight:700;flex-shrink:0;">${initials}</div>`;
+  }
+
+  function showEmptyContacts() {
+    const contactsEl = document.getElementById('contactsList');
+    contactsEl.innerHTML = `<div class="no-contacts-msg">
+      <i class="material-icons">people_outline</i>
+      <p style="font-size:13px;">Sigue a alguien para chatear<br>
+      <a href="#" id="goSearchLink" style="color:#da3742;">Buscar personas</a></p>
+    </div>`;
+    document.getElementById('goSearchLink')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('newChatBtn').click();
+    });
+  }
+
+  function showEmptyRequests() {
+    document.getElementById('requestsList').innerHTML = `
+      <div style="text-align:center;padding:60px 20px;color:#bbb;">
+        <i class="material-icons" style="font-size:52px;color:#e0e0e0;">notifications_none</i>
+        <p style="margin:12px 0 0;font-size:14px;">No hay solicitudes pendientes</p>
+      </div>`;
+  }
+
+  // ── Auth ──────────────────────────────────────────────────────
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.href = '/html/login.html'; return; }
+    myUid = user.uid;
+
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (snap.exists()) {
+      myData = snap.data();
+      document.getElementById('myAvatarContainer').innerHTML = makeAvatar(myData, 50, 18);
+    }
+
+    setupFollowsListener(); // ← listener único para follows
+    loadGroups();
+    loadPendingRequests();
+
+    const params = new URLSearchParams(window.location.search);
+    const openChatUid = params.get('openChat');
+    if (openChatUid) {
+      const uSnap = await getDoc(doc(db, 'users', openChatUid));
+      if (uSnap.exists()) openChatWith(uSnap.data());
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await signOut(auth);
+    window.location.href = '/html/login.html';
+  });
+
+  // ── Listener único de follows → actualiza contactos ──────────
+  function setupFollowsListener() {
+    if (followsUnsubscribe) followsUnsubscribe(); // cancelar anterior si existe
+
+    followsUnsubscribe = onSnapshot(
+      collection(db, 'follows'),
+      () => loadMutualContacts() // se llama solo cuando cambian los follows
+    );
+  }
+
+  // ── Solo seguidores mutuos ────────────────────────────────────
+  async function loadMutualContacts() {
+    const contactsEl = document.getElementById('contactsList');
+
+    const [iFollowSnap, followMeSnap] = await Promise.all([
+      getDocs(query(collection(db, 'follows'), where('fromUid', '==', myUid))),
+      getDocs(query(collection(db, 'follows'), where('toUid',   '==', myUid)))
+    ]);
+
+    const iFollowSet  = new Set(iFollowSnap.docs.map(d => d.data().toUid));
+    const followMeSet = new Set(followMeSnap.docs.map(d => d.data().fromUid));
+    const mutualUids  = [...iFollowSet].filter(uid => followMeSet.has(uid));
+
+    contactsEl.innerHTML = '';
+
+    if (mutualUids.length === 0) {
+      showEmptyContacts();
+      return;
+    }
+
+    for (const uid of mutualUids) {
+      const uSnap = await getDoc(doc(db, 'users', uid));
+      if (!uSnap.exists()) continue;
+      const u = uSnap.data();
+
+      const div = document.createElement('div');
+      div.className = 'friend-drawer friend-drawer--onhover';
+      div.setAttribute('data-uid', u.uid);
+      div.innerHTML = `
+        ${makeAvatar(u, 50, 18)}
+        <div class="text">
+          <h6>${u.displayName || u.username || 'Usuario'}
+            <span class="status-dot ${u.online ? 'online' : 'offline'}"></span>
+          </h6>
+          <p>${u.email || ''}</p>
+        </div>`;
+
+      div.addEventListener('click', () => openChatWith(u));
+      contactsEl.appendChild(div);
+      contactsEl.appendChild(document.createElement('hr'));
+    }
+  }
+
+ function openChatWith(u) {
+    openPrivateChat(u.uid, u.displayName || u.username, u.photoURL);
+    document.getElementById('chatName').textContent = u.displayName || u.username;
+    document.getElementById('chatAvatarContainer').innerHTML = makeAvatar(u, 50, 18);
+    document.getElementById('callName').textContent  = u.displayName || u.username;
+    document.getElementById('videoName').textContent = u.displayName || u.username;
+    document.getElementById('callAvatarContainer').innerHTML  = makeAvatar(u, 80, 28);
+    document.getElementById('videoAvatarContainer').innerHTML = makeAvatar(u, 120, 42);
+
+     // ✅ ACTIVAR MODO MÓVIL (ocultar sidebar, mostrar chat a pantalla completa)
+    if (window.innerWidth <= 768 && typeof window.showChatOnly === 'function') {
+        window.showChatOnly();
+    }
+}
+
+  // ── Grupos ────────────────────────────────────────────────────
+  function loadGroups() {
+    const groupsEl = document.getElementById('groupsList');
+    onSnapshot(collection(db, 'groups'), (snap) => {
+      groupsEl.innerHTML = '';
+      snap.docs.forEach(d => {
+        const g = d.data();
+        if (!g.members?.includes(myUid)) return;
+        const div = document.createElement('div');
+div.className = 'friend-drawer friend-drawer--onhover';
+
+const avatarHtml = g.photoURL
+  ? `<img src="${g.photoURL}" style="width:50px;height:50px;border-radius:50%;object-fit:cover;flex-shrink:0;">`
+  : `<div class="group-avatar"><i class="material-icons" style="font-size:22px;">groups</i></div>`;
+
+div.innerHTML = `
+  ${avatarHtml}
+  <div class="text">
+    <h6>${g.name} <span class="group-label">GROUP</span></h6>
+    <p>${g.lastMessage || 'Sin mensajes aún'}</p>
+  </div>`;
+        div.addEventListener('click', async () => {
+          openGroupChat(d.id, g.name);
+          document.getElementById('chatName').textContent = g.name;
+          document.getElementById('chatAvatarContainer').innerHTML = g.photoURL
+            ? `<img src="${g.photoURL}" style="width:50px;height:50px;border-radius:50%;object-fit:cover;">`
+            : `<div class="group-avatar"><i class="material-icons" style="font-size:22px;">groups</i></div>`;
+          window.activeGroup = { id: d.id, ...g };
+          if (typeof openChatMobile === 'function') openChatMobile();
+
+          // Mostrar miembros en subtitle
+          const memberNames = [];
+          for (const uid of g.members.slice(0, 4)) {
+            const uSnap = await getDoc(doc(db, 'users', uid));
+            if (uSnap.exists()) {
+              const u = uSnap.data();
+              memberNames.push(uid === myUid ? 'Tú' : (u.username || u.displayName || 'Usuario'));
+            }
+          }
+          const extra = g.members.length > 4 ? ` y ${g.members.length - 4} más` : '';
+          document.getElementById('chatSubtitle').textContent = memberNames.join(', ') + extra;
+        });
+        groupsEl.appendChild(div);
+        groupsEl.appendChild(document.createElement('hr'));
+      });
+    });
+  }
+
+  // ── Solicitudes ───────────────────────────────────────────────
+  function loadPendingRequests() {
+    const q = query(
+      collection(db, 'followRequests'),
+      where('toUid', '==', myUid),
+      where('status', '==', 'pending')
+    );
+
+    onSnapshot(q, async (snap) => {
+      const badge = document.getElementById('requestsBadge');
+      const list  = document.getElementById('requestsList');
+
+      if (snap.empty) {
+        badge.classList.remove('show');
+        showEmptyRequests();
+        return;
+      }
+
+      badge.textContent = snap.size;
+      badge.classList.add('show');
+      list.innerHTML = '';
+
+      for (const d of snap.docs) {
+        const req = d.data();
+        const uSnap = await getDoc(doc(db, 'users', req.fromUid));
+        if (!uSnap.exists()) continue;
+        const u = uSnap.data();
+
+        const row = document.createElement('div');
+        row.className = 'request-row';
+        row.id = 'req_' + d.id;
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;">
+            ${makeAvatar(u, 46, 16)}
+            <div style="flex:1;min-width:0;">
+              <h6 style="margin:0 0 2px;font-size:14px;font-weight:600;">${u.displayName || u.username}</h6>
+              <p style="margin:0;font-size:12px;color:#999;">Quiere seguirte</p>
+            </div>
+          </div>
+          <div class="req-actions">
+            <button class="req-accept" onclick="acceptReq('${d.id}','${req.fromUid}')">Aceptar</button>
+            <button class="req-reject" onclick="rejectReq('${d.id}')">Rechazar</button>
+          </div>`;
+        list.appendChild(row);
+      }
+    });
+  }
+
+window.acceptReq = async (reqId, fromUid) => {
+  try {
+    // 1. Marcar solicitud como aceptada
+    await updateDoc(doc(db, 'followRequests', reqId), { status: 'accepted' });
+    
+    // 2. Crear follow B→A (el A→B ya existe desde que envió la solicitud)
+    await setDoc(doc(db, 'follows', `${myUid}_${fromUid}`), {
+      fromUid: myUid, toUid: fromUid, createdAt: serverTimestamp()
+    });
+
+    // 3. Verificar que el follow A→B también existe
+    await setDoc(doc(db, 'follows', `${fromUid}_${myUid}`), {
+      fromUid: fromUid, toUid: myUid, createdAt: serverTimestamp()
+    }, { merge: true });
+
+    // 4. Forzar recarga de contactos
+    await loadMutualContacts();
+
+  } catch(err) {
+    console.error('Error aceptando solicitud:', err);
+    alert('Error: ' + err.message);
+  }
+};
+
+  window.rejectReq = async (reqId) => {
+    await updateDoc(doc(db, 'followRequests', reqId), { status: 'rejected' });
+  };
+
+  // ── Búsqueda ──────────────────────────────────────────────────
+  const userSearchInput    = document.getElementById('userSearchInput');
+  const searchResultsPanel = document.getElementById('searchResultsPanel');
+
+  userSearchInput.addEventListener('input', async (e) => {
+    const term = e.target.value.trim().toLowerCase();
+    if (!term) { searchResultsPanel.classList.remove('show'); return; }
+
+    const snap = await getDocs(collection(db, 'users'));
+    const results = snap.docs.map(d=>d.data()).filter(u =>
+      u.uid !== myUid && (
+        u.username?.toLowerCase().includes(term) ||
+        u.fullname?.toLowerCase().includes(term) ||
+        u.email?.toLowerCase().includes(term)
+      )
+    );
+
+    searchResultsPanel.innerHTML = '';
+    if (!results.length) {
+      searchResultsPanel.innerHTML = '<p style="padding:12px 16px;color:#aaa;font-size:13px;">Sin resultados</p>';
+      searchResultsPanel.classList.add('show');
+      return;
+    }
+
+    const [myFollows, myReqs] = await Promise.all([
+      getDocs(query(collection(db, 'follows'), where('fromUid','==',myUid))),
+      getDocs(query(collection(db,'followRequests'), where('fromUid','==',myUid), where('status','==','pending')))
+    ]);
+    const myFollowSet = new Set(myFollows.docs.map(d=>d.data().toUid));
+    const myReqSet    = new Set(myReqs.docs.map(d=>d.data().toUid));
+
+    searchResultsPanel.classList.add('show');
+    for (const u of results) {
+      const isFollowing = myFollowSet.has(u.uid);
+      const isPending   = myReqSet.has(u.uid);
+      const div = document.createElement('div');
+      div.className = 'search-result-item';
+      div.innerHTML = `
+        ${makeAvatar(u, 38, 14)}
+        <div class="info" style="cursor:pointer;">
+          <h6>${u.displayName || u.username || 'Usuario'}</h6>
+          <p>${u.email || ''}</p>
+        </div>
+        <button class="follow-status-btn ${isFollowing?'following':isPending?'pending':'follow'}"
+                id="fb_${u.uid}" onclick="toggleFollow('${u.uid}',this)">
+          ${isFollowing?'Siguiendo':isPending?'Pendiente':'Seguir'}
+        </button>`;
+      div.querySelector('.info').addEventListener('click', () => {
+        window.location.href = `/html/usuario.html?uid=${u.uid}`;
+      });
+      searchResultsPanel.appendChild(div);
+    }
+  });
+
+  window.toggleFollow = async (targetUid, btn) => {
+    const followId    = `${myUid}_${targetUid}`;
+    const isFollowing = btn.classList.contains('following');
+    const isPending   = btn.classList.contains('pending');
+
+    if (isFollowing) {
+      await deleteDoc(doc(db, 'follows', followId));
+      btn.className = 'follow-status-btn follow'; btn.textContent = 'Seguir';
+    } else if (isPending) {
+      const reqs = await getDocs(query(collection(db,'followRequests'),
+        where('fromUid','==',myUid), where('toUid','==',targetUid), where('status','==','pending')));
+      for (const d of reqs.docs) await deleteDoc(d.ref);
+      btn.className = 'follow-status-btn follow'; btn.textContent = 'Seguir';
+    } else {
+      await setDoc(doc(collection(db, 'followRequests')), {
+        fromUid: myUid, toUid: targetUid, status: 'pending', createdAt: serverTimestamp()
+      });
+      btn.className = 'follow-status-btn pending'; btn.textContent = 'Pendiente';
+    }
+  };
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.sidebar-search-wrapper')) searchResultsPanel.classList.remove('show');
+  });
+
+  // ── Navegación paneles ────────────────────────────────────────
+  document.getElementById('newChatBtn').addEventListener('click', () => {
+    document.getElementById('chatListPanel').classList.add('hidden');
+    document.getElementById('newChatPanel').classList.add('visible');
+  });
+  document.getElementById('backBtn').addEventListener('click', () => {
+    document.getElementById('newChatPanel').classList.remove('visible');
+    document.getElementById('chatListPanel').classList.remove('hidden');
+    searchResultsPanel.classList.remove('show');
+    userSearchInput.value = '';
+  });
+  document.getElementById('requestsBtn').addEventListener('click', () => {
+    document.getElementById('chatListPanel').classList.add('hidden');
+    document.getElementById('requestsPanel').classList.add('visible');
+  });
+  document.getElementById('backFromRequests').addEventListener('click', () => {
+    document.getElementById('requestsPanel').classList.remove('visible');
+    document.getElementById('chatListPanel').classList.remove('hidden');
+  });
+
+  document.getElementById('chatSearchInput').addEventListener('input', (e) => {
+    const term = e.target.value.toLowerCase();
+    document.querySelectorAll('#contactsList .friend-drawer').forEach(el => {
+      const name = el.querySelector('h6')?.textContent?.toLowerCase() || '';
+      el.style.display = name.includes(term) ? '' : 'none';
+    });
+  });
+</script>
+
+<!-- ── MODAL INFO DEL GRUPO ── -->
+<div id="groupInfoModal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.5);align-items:flex-end;justify-content:center;">
+  <div style="background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;max-height:85vh;overflow-y:auto;padding-bottom:20px;">
+
+    <!-- Header del modal -->
+    <div style="display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid #f0f0f0;">
+      <span onclick="closeGroupInfo()" style="cursor:pointer;margin-right:16px;">
+        <i class="material-icons" style="color:#555;">arrow_back</i>
+      </span>
+      <h6 style="margin:0;font-size:17px;font-weight:600;flex:1;">Info del grupo</h6>
+      <span id="editGroupBtn" style="display:none;cursor:pointer;color:#da3742;font-size:13px;font-weight:600;" onclick="toggleEditGroup()">Editar</span>
+    </div>
+
+    <!-- Foto y nombre del grupo -->
+    <div style="text-align:center;padding:24px 20px 16px;">
+      <div id="groupInfoAvatarWrap" style="position:relative;width:90px;margin:0 auto 12px;">
+        <div id="groupInfoAvatar" style="width:90px;height:90px;border-radius:50%;background:#da3742;display:flex;align-items:center;justify-content:center;">
+          <i class="material-icons" style="font-size:40px;color:#fff;">groups</i>
+        </div>
+        <!-- Overlay editar foto (solo creador) -->
+        <div id="groupPhotoEditOverlay" style="display:none;position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;cursor:pointer;" onclick="document.getElementById('groupPhotoEditInput').click()">
+          <i class="material-icons" style="color:#fff;font-size:22px;">camera_alt</i>
+        </div>
+        <input type="file" id="groupPhotoEditInput" accept="image/*" style="display:none;">
+      </div>
+
+      <!-- Nombre editable -->
+      <div id="groupNameDisplay" style="font-size:20px;font-weight:700;color:#222;"></div>
+      <input id="groupNameEdit" type="text" style="display:none;font-size:18px;font-weight:600;text-align:center;border:none;border-bottom:2px solid #da3742;outline:none;width:80%;padding:4px 0;">
+      <div style="font-size:12px;color:#aaa;margin-top:4px;" id="groupMemberCount"></div>
+    </div>
+
+    <!-- Lista de miembros -->
+    <div style="padding:0 20px;">
+      <p style="font-size:11px;font-weight:700;letter-spacing:1px;color:#aaa;text-transform:uppercase;margin:0 0 8px;">Miembros</p>
+      <div id="groupMembersList"></div>
+    </div>
+
+    <!-- Agregar miembros (solo creador) -->
+    <div id="addMembersSection" style="display:none;padding:12px 20px 0;">
+      <p style="font-size:11px;font-weight:700;letter-spacing:1px;color:#aaa;text-transform:uppercase;margin:0 0 8px;">Agregar miembros</p>
+      <div id="addMembersList"></div>
+    </div>
+
+    <!-- Botón guardar cambios -->
+    <div id="saveGroupChangesWrap" style="display:none;padding:16px 20px 0;">
+      <button onclick="saveGroupChanges()" style="width:100%;padding:12px;background:#da3742;color:#fff;border:none;border-radius:24px;font-size:15px;font-weight:600;cursor:pointer;">
+        Guardar cambios
+      </button>
+    </div>
+
+  </div>
+</div>
+<div id="incomingCallModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);flex-direction:column;align-items:center;justify-content:center;">
+  <div style="background:#1a1a2e;border-radius:24px;padding:40px 32px;text-align:center;min-width:280px;">
+    <div id="incomingCallerAvatar" style="margin:0 auto 16px;"></div>
+    <div id="incomingCallType" style="font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:8px;">📞 Llamada entrante</div>
+    <h3 id="incomingCallerName" style="margin:0 0 32px;font-size:22px;font-weight:700;color:#fff;">–</h3>
+    <div style="display:flex;gap:40px;justify-content:center;">
+      <div style="text-align:center;">
+        <button id="rejectCallBtn" style="width:64px;height:64px;border-radius:50%;background:#e74c3c;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;margin:0 auto;">
+          <i class="material-icons" style="font-size:28px;color:#fff;">call_end</i>
+        </button>
+        <span style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:8px;display:block;">Rechazar</span>
+      </div>
+      <div style="text-align:center;">
+        <button id="acceptCallBtn" style="width:64px;height:64px;border-radius:50%;background:#2ecc71;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;margin:0 auto;">
+          <i class="material-icons" style="font-size:28px;color:#fff;">call</i>
+        </button>
+        <span style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:8px;display:block;">Aceptar</span>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../js/chats.js"></script>
+<script type="module">
+  import { auth, db, storage } from '../js/firebase-client.js';
+  import { doc, getDoc, updateDoc, collection, query,
+           where, getDocs, arrayUnion }
+    from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+  import { ref, uploadBytes, getDownloadURL }
+    from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js';
+  import { onAuthStateChanged }
+    from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+
+  let editingGroup   = false;
+  let newMembersToAdd = new Set();
+  let groupPhotoEditFile = null;
+
+  // ── Abrir info del chat ──────────────────────────────────────
+  window.openChatInfo = async () => {
+    const activeGroup = window.activeGroup;
+    if (!activeGroup) return; // solo para grupos
+
+    const modal = document.getElementById('groupInfoModal');
+    modal.style.display = 'flex';
+    editingGroup   = false;
+    newMembersToAdd.clear();
+    groupPhotoEditFile = null;
+
+    // Recargar datos del grupo
+    const gSnap = await getDoc(doc(db, 'groups', activeGroup.id));
+    if (!gSnap.exists()) return;
+    const g = gSnap.data();
+    window.activeGroup = { id: activeGroup.id, ...g };
+
+    const myUid = auth.currentUser?.uid;
+    const isCreator = g.createdBy === myUid;
+
+    // Foto
+    const avatarEl = document.getElementById('groupInfoAvatar');
+    if (g.photoURL) {
+      avatarEl.innerHTML = `<img src="${g.photoURL}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;">`;
+    } else {
+      avatarEl.innerHTML = `<i class="material-icons" style="font-size:40px;color:#fff;">groups</i>`;
+    }
+
+    // Overlay editar foto
+    document.getElementById('groupPhotoEditOverlay').style.display = isCreator ? 'flex' : 'none';
+
+    // Nombre
+    document.getElementById('groupNameDisplay').textContent = g.name;
+    document.getElementById('groupNameEdit').value = g.name;
+    document.getElementById('groupNameEdit').style.display = 'none';
+    document.getElementById('groupNameDisplay').style.display = 'block';
+
+    // Contador
+    document.getElementById('groupMemberCount').textContent = `${g.members.length} miembros`;
+
+    // Botón editar
+    document.getElementById('editGroupBtn').style.display = isCreator ? 'block' : 'none';
+    document.getElementById('addMembersSection').style.display = 'none';
+    document.getElementById('saveGroupChangesWrap').style.display = 'none';
+
+    // Cargar miembros
+    await loadGroupMembers(g, isCreator);
+
+    // Si es creador, cargar contactos para agregar
+    if (isCreator) await loadAddableContacts(g.members);
+  };
+
+  window.closeGroupInfo = () => {
+    document.getElementById('groupInfoModal').style.display = 'none';
+  };
+
+  // ── Toggle modo edición ───────────────────────────────────────
+  window.toggleEditGroup = () => {
+    editingGroup = !editingGroup;
+    document.getElementById('editGroupBtn').textContent = editingGroup ? 'Cancelar' : 'Editar';
+    document.getElementById('groupNameDisplay').style.display = editingGroup ? 'none' : 'block';
+    document.getElementById('groupNameEdit').style.display    = editingGroup ? 'block' : 'none';
+    document.getElementById('addMembersSection').style.display = editingGroup ? 'block' : 'none';
+    document.getElementById('saveGroupChangesWrap').style.display = editingGroup ? 'block' : 'none';
+  };
+
+  // ── Cargar miembros del grupo ─────────────────────────────────
+  async function loadGroupMembers(g, isCreator) {
+    const listEl = document.getElementById('groupMembersList');
+    listEl.innerHTML = '';
+    const myUid = auth.currentUser?.uid;
+
+    for (const uid of g.members) {
+      const uSnap = await getDoc(doc(db, 'users', uid));
+      if (!uSnap.exists()) continue;
+      const u = uSnap.data();
+
+      const isMe      = uid === myUid;
+      const isCreatorMember = uid === g.createdBy;
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f5f5f5;';
+
+      const avatarHtml = u.photoURL
+        ? `<img src="${u.photoURL}" style="width:46px;height:46px;border-radius:50%;object-fit:cover;flex-shrink:0;">`
+        : `<div style="width:46px;height:46px;border-radius:50%;background:#da3742;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;">${(u.fullname||u.displayName||'?').substring(0,2).toUpperCase()}</div>`;
+
+      row.innerHTML = `
+        ${avatarHtml}
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:14px;font-weight:600;color:#222;">${u.fullname || u.displayName || u.username} ${isMe ? '<span style="color:#aaa;font-weight:400;">(tú)</span>' : ''}</div>
+          <div style="font-size:12px;color:#aaa;">${isCreatorMember ? '👑 Admin' : 'Miembro'}</div>
+        </div>
+        ${isCreator && !isMe && !isCreatorMember ? `<span onclick="removeMember('${uid}')" style="cursor:pointer;color:#e74c3c;font-size:12px;font-weight:600;">Eliminar</span>` : ''}`;
+
+      listEl.appendChild(row);
+    }
+  }
+
+  // ── Cargar contactos que se pueden agregar ────────────────────
+  async function loadAddableContacts(currentMembers) {
+    const listEl = document.getElementById('addMembersList');
+    listEl.innerHTML = '';
+    const myUid = auth.currentUser?.uid;
+
+    const [iFollowSnap, followMeSnap] = await Promise.all([
+      getDocs(query(collection(db, 'follows'), where('fromUid', '==', myUid))),
+      getDocs(query(collection(db, 'follows'), where('toUid',   '==', myUid)))
+    ]);
+
+    const iFollowSet  = new Set(iFollowSnap.docs.map(d => d.data().toUid));
+    const followMeSet = new Set(followMeSnap.docs.map(d => d.data().fromUid));
+    const mutualUids  = [...iFollowSet].filter(uid => followMeSet.has(uid) && !currentMembers.includes(uid));
+
+    if (!mutualUids.length) {
+      listEl.innerHTML = '<p style="font-size:13px;color:#aaa;padding:8px 0;">No hay contactos disponibles para agregar</p>';
+      return;
+    }
+
+    for (const uid of mutualUids) {
+      const uSnap = await getDoc(doc(db, 'users', uid));
+      if (!uSnap.exists()) continue;
+      const u = uSnap.data();
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer;';
+      row.id = 'addable_' + uid;
+
+      const avatarHtml = u.photoURL
+        ? `<img src="${u.photoURL}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;">`
+        : `<div style="width:40px;height:40px;border-radius:50%;background:#da3742;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;">${(u.fullname||u.displayName||'?').substring(0,2).toUpperCase()}</div>`;
+
+      row.innerHTML = `
+        ${avatarHtml}
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:600;">${u.fullname || u.displayName || u.username}</div>
+        </div>
+        <div id="check_add_${uid}" style="width:22px;height:22px;border-radius:50%;border:2px solid #ddd;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:0.2s;"></div>`;
+
+      row.addEventListener('click', () => toggleAddMember(uid, row));
+      listEl.appendChild(row);
+    }
+  }
+
+  function toggleAddMember(uid, row) {
+    const check = document.getElementById('check_add_' + uid);
+    if (newMembersToAdd.has(uid)) {
+      newMembersToAdd.delete(uid);
+      check.style.background = '';
+      check.style.borderColor = '#ddd';
+      check.innerHTML = '';
+      row.style.background = '';
+    } else {
+      newMembersToAdd.add(uid);
+      check.style.background = '#da3742';
+      check.style.borderColor = '#da3742';
+      check.innerHTML = '<i class="material-icons" style="font-size:14px;color:#fff;">check</i>';
+      row.style.background = '#fff5f5';
+    }
+  }
+
+  // ── Eliminar miembro ──────────────────────────────────────────
+  window.removeMember = async (uid) => {
+    if (!confirm('¿Eliminar a este miembro del grupo?')) return;
+    const g = window.activeGroup;
+    const newMembers = g.members.filter(m => m !== uid);
+    await updateDoc(doc(db, 'groups', g.id), { members: newMembers });
+    window.activeGroup.members = newMembers;
+    await loadGroupMembers(window.activeGroup, true);
+    await loadAddableContacts(newMembers);
+  };
+
+  // ── Guardar cambios del grupo ─────────────────────────────────
+  window.saveGroupChanges = async () => {
+    const g = window.activeGroup;
+    const updates = {};
+
+    // Nuevo nombre
+    const newName = document.getElementById('groupNameEdit').value.trim();
+    if (newName && newName !== g.name) updates.name = newName;
+
+    // Nuevos miembros
+    if (newMembersToAdd.size > 0) {
+      updates.members = arrayUnion(...[...newMembersToAdd]);
+    }
+
+    // Nueva foto
+    if (groupPhotoEditFile) {
+      const storageRef = ref(storage, `groupPhotos/${g.id}`);
+      await uploadBytes(storageRef, groupPhotoEditFile);
+      updates.photoURL = await getDownloadURL(storageRef);
+    }
+
+    if (Object.keys(updates).length > 0) {
+      await updateDoc(doc(db, 'groups', g.id), updates);
+      if (updates.name) {
+        document.getElementById('chatName').textContent = updates.name;
+        document.getElementById('groupNameDisplay').textContent = updates.name;
+        window.activeGroup.name = updates.name;
+      }
+      if (updates.photoURL) window.activeGroup.photoURL = updates.photoURL;
+      if (updates.members) window.activeGroup.members = [...g.members, ...newMembersToAdd];
+    }
+
+    toggleEditGroup();
+    await openChatInfo();
+  };
+
+  // ── Foto del grupo (editar) ───────────────────────────────────
+  document.getElementById('groupPhotoEditInput')?.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    groupPhotoEditFile = file;
+    const url = URL.createObjectURL(file);
+    document.getElementById('groupInfoAvatar').innerHTML =
+      `<img src="${url}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;">`;
+  });
+
+  // Cerrar modal al click fuera
+  document.getElementById('groupInfoModal')?.addEventListener('click', (e) => {
+    if (e.target === document.getElementById('groupInfoModal')) closeGroupInfo();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mi Perfil - Mundial 2026</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/profile.css">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="#">MUNDIAL 2026</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/html/chats.html">CHATS</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="openShop(); return false;">TIENDA</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/html/perfil.html">MI PERFIL</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- CONTENIDO -->
+<div class="container my-5">
+    <div class="row g-4">
+
+        <!-- CARD PERFIL -->
+        <div class="col-lg-3">
+            <div class="card profile-card shadow-lg border-0">
+                <div class="card-body text-center">
+
+                    <div class="profile-img-container mb-3">
+                        <div id="profileRing" class="profile-ring ring-gold">
+                            <img id="profileImg"
+                                 src="https://i.pinimg.com/1200x/9e/75/23/9e75237755b7261a24668d240b5d1cdf.jpg"
+                                 class="profile-img" alt="Foto perfil">
+                        </div>
+                        
+                        <div class="edit-profile-overlay"
+                             data-bs-toggle="modal" data-bs-target="#ringModal">
+                            <i class="fas fa-pen"></i>
+                            <span>Cambiar aro</span>
+                        </div>
+                    </div>
+
+                    <h4 class="fw-bold mb-1" id="profileName">Cargando...</h4>
+                    <p class="text-muted" id="profileUsername">@...</p>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-around mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-0" id="followersCount">0</h5>
+                            <small class="text-muted">Seguidores</small>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0" id="followingCount">0</h5>
+                            <small class="text-muted">Siguiendo</small>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-danger w-100"
+                            data-bs-toggle="modal" data-bs-target="#editProfileModal">
+                        <i class="fas fa-user-edit me-2"></i>Editar Perfil
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- INFO DETALLADA -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-4">Información Personal</h5>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><i class="fas fa-calendar-alt me-2 text-danger"></i>
+                                Nacimiento: <span id="profileBirthdate">—</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><i class="fas fa-globe me-2 text-danger"></i>
+                                País: <span id="profileCountry">—</span></p>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><i class="fas fa-envelope me-2 text-danger"></i>
+                                Correo: <span id="profileEmail">—</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><i class="fas fa-futbol me-2 text-danger"></i>
+                                Selección: <span id="profileFavorite">—</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEGUIDORES -->
+            <div class="card shadow-sm border-0 mt-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Mis Seguidores</h5>
+                    <div id="followersList" class="d-flex flex-wrap gap-2">
+                        <span class="text-muted small">Cargando...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PUNTOS -->
+            <div class="card shadow-sm border-0 mt-3">
+                <div class="card-body text-center py-3">
+                    <h6 class="mb-1">⭐ Puntos Acumulados ⭐</h6>
+                    <h3 class="fw-bold mb-0" id="pointsCount">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAREAS -->
+        <div class="col-lg-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">
+                        <i class="fas fa-list-check text-danger me-2"></i>Mis Tareas
+                    </h5>
+                    <div class="input-group mb-3">
+                        <input type="text" id="newTaskInput" class="form-control" placeholder="Nueva tarea...">
+                        <button class="btn btn-danger" id="addTaskBtn">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <ul id="taskList" class="list-group list-group-flush"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROGRESO -->
+        <div class="card shadow-sm border-0 mt-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-4">Progreso</h5>
+                <div class="row g-4">
+
+                    <div class="col-md-4">
+                        <div class="progress-card">
+                            <div class="progress-bg-text">0/100</div>
+                            <h6 class="fw-bold">Mensajes</h6>
+                            <div class="progress-container">
+                                <div class="progress-bar-custom" id="progressMessages"></div>
+                                <img src="https://images.vexels.com/media/users/3/158409/isolated/preview/b0af06a4c1a8e7a31ce379250130d26c-pelota-de-futbol-pentagono-silueta.png" class="ball-icon">
+                            </div>
+                            <small class="progress-count">0/100</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="progress-card">
+                            <div class="progress-bg-text">0/500</div>
+                            <h6 class="fw-bold">Seguidores</h6>
+                            <div class="progress-container">
+                                <div class="progress-bar-custom" id="progressFollowers"></div>
+                                <img src="https://images.vexels.com/media/users/3/158409/isolated/preview/b0af06a4c1a8e7a31ce379250130d26c-pelota-de-futbol-pentagono-silueta.png" class="ball-icon">
+                            </div>
+                            <small class="progress-count">0/500</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="progress-card">
+                            <div class="progress-bg-text">0/200</div>
+                            <h6 class="fw-bold">Siguiendo</h6>
+                            <div class="progress-container">
+                                <div class="progress-bar-custom" id="progressFollowing"></div>
+                                <img src="https://images.vexels.com/media/users/3/158409/isolated/preview/b0af06a4c1a8e7a31ce379250130d26c-pelota-de-futbol-pentagono-silueta.png" class="ball-icon">
+                            </div>
+                            <small class="progress-count">0/200</small>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODAL EDITAR PERFIL -->
+<div class="modal fade" id="editProfileModal">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Perfil</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+
+                <div class="mb-3 text-center">
+  <label class="btn btn-outline-danger" id="uploadPhotoBtn">
+    📷 Cambiar foto
+    <input type="file" id="photoInput" accept="image/*" style="display:none;">
+  </label>
+</div>
+
+                <div class="mb-3">
+                    <label class="form-label">Nombre Completo</label>
+                    <input type="text" class="form-control" id="editFullname">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">País</label>
+                    <input type="text" class="form-control" id="editCountry">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Selección Favorita</label>
+                    <input type="text" class="form-control" id="editFavorite">
+                </div>
+                <button class="btn btn-danger w-100" id="saveProfileBtn">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL AROS -->
+<div class="modal fade" id="ringModal">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Seleccionar Aro</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="ring-option ring-gold" data-ring="ring-gold"></div>
+                <div class="ring-option ring-blue" data-ring="ring-blue"></div>
+                <div class="ring-option ring-red locked" data-ring="ring-red"></div>
+                <div class="ring-option ring-nitro locked" data-ring="ring-nitro"></div>
+                <p class="text-muted mt-3">🔒 Algunos aros se desbloquean con logros</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- OVERLAY TIENDA -->
+<div id="shopOverlay" class="shop-overlay">
+    <div class="shop-container">
+        <div class="shop-header">
+            <h4>Tienda de Stickers</h4>
+            <div class="shop-points"><h4>Puntos: <span id="shopPoints">0</span></h4></div>
+            <button class="btn-close" onclick="closeShop()"></button>
+        </div>
+        <div class="shop-grid">
+            <div class="shop-item" data-price="50">
+                <img src="https://i.pinimg.com/736x/dd/fe/af/ddfeafaa350fa4615288ef19e34dc8ab.jpg">
+                <p>Sticker Balon</p><span>50 pts</span>
+                <button class="btn btn-danger btn-sm buy-btn">Comprar</button>
+            </div>
+            <div class="shop-item" data-price="100">
+                <img src="https://i.pinimg.com/736x/6f/59/6a/6f596a741c1affd8c67da13381f04905.jpg">
+                <p>Sticker Tamagochi</p><span>100 pts</span>
+                <button class="btn btn-danger btn-sm buy-btn">Comprar</button>
+            </div>
+            <div class="shop-item" data-price="150">
+                <img src="https://i.pinimg.com/736x/a7/af/92/a7af926201ac051e7a2bafd9a4696a76.jpg">
+                <p>Sticker Gato</p><span>150 pts</span>
+                <button class="btn btn-danger btn-sm buy-btn">Comprar</button>
+            </div>
+            <div class="shop-item" data-price="180">
+                <img src="https://i.pinimg.com/736x/09/b6/7c/09b67c9d2e974552da9c39d2c8dc07f6.jpg">
+                <p>Sticker Trofeo</p><span>180 pts</span>
+                <button class="btn btn-danger btn-sm buy-btn">Comprar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-white py-4 mt-auto">
+    <div class="container text-center"><p>© 2026 Mundial Chat</p></div>
+</footer>
+
+<script src="../js/flags.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- profile.js como módulo ES para poder importar Firebase -->
+<script type="module" src="../js/profile.js"></script>
+
+</body>
+</html>

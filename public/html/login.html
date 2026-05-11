@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes"/>
+  <title>Mundial 2026 – Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:      #da3742;
+      --red-dark: #a8202a;
+      --red-soft: #ff6b74;
+      --cream:    #fdf6ee;
+      --dark:     #1a1a1a;
+      --muted:    #888;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      overflow: hidden;
+    }
+
+    .page {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: 100vh;
+    }
+
+    /* ── LEFT PANEL ── */
+    .left {
+      position: relative;
+      background: var(--dark);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 48px;
+    }
+
+    .left::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 30% 20%, rgba(218,55,66,0.35) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(218,55,66,0.2) 0%, transparent 50%);
+    }
+
+    .balls-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      opacity: 0.06;
+      pointer-events: none;
+    }
+
+    .ball-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+    }
+
+    .left-content { position: relative; z-index: 2; }
+
+    .brand-tag {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 13px;
+      letter-spacing: 3px;
+      padding: 5px 12px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+
+    .left h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(52px, 6vw, 80px);
+      line-height: 0.95;
+      color: #fff;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+
+    .left h1 span { color: var(--red-soft); }
+
+    .left p {
+      color: rgba(255,255,255,0.5);
+      font-size: 14px;
+      line-height: 1.6;
+      max-width: 300px;
+    }
+
+    .flags-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 32px;
+      flex-wrap: wrap;
+    }
+
+    .flag-pill {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 100px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+    }
+
+    /* ── RIGHT PANEL ── */
+    .right {
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 56px 64px;
+      overflow-y: auto;
+    }
+
+    .tab-switch {
+      display: flex;
+      background: #f5f5f5;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 36px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--dark);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .form-section { display: none; }
+    .form-section.active { display: block; }
+
+    .form-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      color: var(--dark);
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .form-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 7px;
+    }
+
+    .field input {
+      width: 100%;
+      height: 48px;
+      border: 1.5px solid #ebebeb;
+      border-radius: 12px;
+      padding: 0 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--dark);
+      background: #fafafa;
+      transition: all 0.2s;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--red);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(218,55,66,0.08);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn-main {
+      width: 100%;
+      height: 52px;
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all 0.2s;
+    }
+
+    .btn-main:hover {
+      background: var(--red-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(218,55,66,0.3);
+    }
+
+    .btn-main:active { transform: translateY(0); }
+
+    .msg {
+      font-size: 12px;
+      text-align: center;
+      min-height: 18px;
+      margin-top: 10px;
+      border-radius: 8px;
+      padding: 6px 12px;
+    }
+
+    .msg.error { background: #fff0f0; color: #c0392b; }
+    .msg.success { background: #f0fff4; color: #27ae60; }
+
+    #regSection {
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    #regSection::-webkit-scrollbar { width: 3px; }
+    #regSection::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 1024px) {
+      .right {
+        padding: 40px 48px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .page {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .left {
+        min-height: 40vh;
+        padding: 32px 24px;
+        justify-content: center;
+        text-align: center;
+      }
+      .left-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .left p {
+        max-width: 100%;
+      }
+      .flags-row {
+        justify-content: center;
+      }
+      .right {
+        padding: 32px 24px;
+        min-height: 60vh;
+      }
+      .form-title {
+        font-size: 28px;
+      }
+      .field input {
+        height: 44px;
+        font-size: 16px; /* Evita zoom en iOS */
+      }
+      .btn-main {
+        height: 48px;
+        font-size: 16px;
+      }
+      .tab-btn {
+        padding: 8px;
+        font-size: 13px;
+      }
+      .field-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      #regSection {
+        max-height: none;
+        overflow-y: visible;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .left {
+        padding: 24px 20px;
+      }
+      .left h1 {
+        font-size: 42px;
+      }
+      .brand-tag {
+        font-size: 10px;
+      }
+      .right {
+        padding: 24px 20px;
+      }
+      .form-title {
+        font-size: 24px;
+      }
+      .form-subtitle {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- LEFT -->
+  <div class="left">
+    <div class="balls-grid">
+      <div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div>
+      <div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div>
+      <div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div>
+      <div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div>
+      <div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div><div class="ball-cell">⚽</div>
+    </div>
+    <div class="left-content">
+      <span class="brand-tag">FIFA WORLD CUP 2026</span>
+      <h1>EL MUNDO<br>JUEGA <span>AQUÍ</span></h1>
+      <p>La app oficial para fans y turistas de la Copa Mundial. Chatea, comparte y vive el partido.</p>
+      <div class="flags-row">
+        <div class="flag-pill">🇲🇽 México</div>
+        <div class="flag-pill">🇺🇸 USA</div>
+        <div class="flag-pill">🇨🇦 Canadá</div>
+        <div class="flag-pill">🌎 +48 países</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+
+    <div class="tab-switch">
+      <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Iniciar sesión</button>
+      <button class="tab-btn" id="tabReg" onclick="switchTab('reg')">Registrarse</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="form-section active" id="loginSection">
+      <div class="form-title">Bienvenido</div>
+      <div class="form-subtitle">Ingresa tus datos para continuar</div>
+
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="tu@email.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Contraseña</label>
+        <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <div id="loginMsg" class="msg"></div>
+      <button class="btn-main" id="loginBtn">ENTRAR</button>
+    </div>
+
+    <!-- REGISTRO -->
+    <div class="form-section" id="regSection">
+      <div class="form-title">Únete</div>
+      <div class="form-subtitle">Crea tu cuenta y vive el Mundial</div>
+
+      <div class="field-row">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="regUsername" placeholder="tu_usuario">
+        </div>
+        <div class="field">
+          <label>País</label>
+          <input type="text" id="regCountry" placeholder="México">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Nombre Completo</label>
+        <input type="text" id="regFullname" placeholder="Tu nombre completo">
+      </div>
+
+      <div class="field">
+        <label>Fecha de Nacimiento</label>
+        <input type="date" id="regBirthdate">
+      </div>
+
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="regEmail" placeholder="tu@email.com">
+      </div>
+
+      <div class="field">
+        <label>Contraseña</label>
+        <input type="password" id="regPass" placeholder="Mínimo 6 caracteres">
+      </div>
+
+      <div id="regMsg" class="msg"></div>
+      <button class="btn-main" id="regBtn">CREAR CUENTA</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function switchTab(tab) {
+    document.getElementById('loginSection').classList.toggle('active', tab === 'login');
+    document.getElementById('regSection').classList.toggle('active', tab === 'reg');
+    document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+    document.getElementById('tabReg').classList.toggle('active', tab === 'reg');
+  }
+</script>
+
+<script type="module">
+  import { registerUser, loginUser } from '../js/firebase-client.js';
+
+  function setMsg(id, text, type) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'msg ' + (type || '');
+  }
+
+  function traducirError(code) {
+    const e = {
+      'auth/email-already-in-use': 'Ese email ya está registrado.',
+      'auth/invalid-email': 'Email inválido.',
+      'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+      'auth/user-not-found': 'No existe cuenta con ese email.',
+      'auth/wrong-password': 'Contraseña incorrecta.',
+      'auth/invalid-credential': 'Email o contraseña incorrectos.',
+      'auth/too-many-requests': 'Demasiados intentos. Espera un momento.',
+    };
+    return e[code] || `Error: ${code}`;
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', async () => {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass  = document.getElementById('loginPass').value;
+    if (!email || !pass) { setMsg('loginMsg', 'Llena todos los campos.', 'error'); return; }
+    try {
+      setMsg('loginMsg', 'Iniciando sesión...');
+      await loginUser(email, pass);
+      window.location.href = '/html/chats.html';
+    } catch (err) {
+      setMsg('loginMsg', traducirError(err.code), 'error');
+    }
+  });
+
+  document.getElementById('regBtn').addEventListener('click', async () => {
+    const username  = document.getElementById('regUsername').value.trim();
+    const fullname  = document.getElementById('regFullname').value.trim();
+    const birthdate = document.getElementById('regBirthdate').value;
+    const country   = document.getElementById('regCountry').value.trim();
+    const email     = document.getElementById('regEmail').value.trim();
+    const password  = document.getElementById('regPass').value;
+    if (!username || !email || !password || !fullname) {
+      setMsg('regMsg', 'Completa todos los campos obligatorios.', 'error'); return;
+    }
+    try {
+      setMsg('regMsg', 'Creando cuenta...');
+      await registerUser({ email, password, username, fullname, country, birthdate });
+      setMsg('regMsg', '¡Cuenta creada! Redirigiendo...', 'success');
+      setTimeout(() => { window.location.href = '/html/chats.html'; }, 1500);
+    } catch (err) {
+      setMsg('regMsg', traducirError(err.code), 'error');
+    }
+  });
+
+  document.getElementById('loginPass').addEventListener('keypress', e => {
+    if (e.key === 'Enter') document.getElementById('loginBtn').click();
+  });
+</script>
+
+</body>
+</html>

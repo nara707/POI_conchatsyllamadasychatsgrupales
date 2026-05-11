@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Perfil - Mundial 2026</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/profile.css">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="#">MUNDIAL 2026</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/html/chats.html">CHATS</a></li>
+                <li class="nav-item"><a class="nav-link" href="/html/perfil.html">MI PERFIL</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container my-5">
+    <div class="row g-4 justify-content-center">
+
+        <div class="col-lg-4">
+            <div class="card profile-card shadow-lg border-0">
+                <div class="card-body text-center">
+
+                    <div class="profile-img-container mb-3">
+                        <div id="profileRing" class="profile-ring ring-gold">
+                            <div id="profileAvatarContainer">
+                                <!-- Se llena con foto o iniciales -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4 class="fw-bold mb-1" id="profileName">Cargando...</h4>
+                    <p class="text-muted" id="profileUsername">@...</p>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-around mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-0" id="followersCount">0</h5>
+                            <small class="text-muted">Seguidores</small>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0" id="followingCount">0</h5>
+                            <small class="text-muted">Siguiendo</small>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-danger w-100 mb-2" id="followBtn">
+                        <i class="fas fa-user-plus me-2"></i>Seguir
+                    </button>
+                    <button class="btn btn-outline-secondary w-100" id="messageBtn">
+                        <i class="fas fa-comment me-2"></i>Enviar mensaje
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-4">Información</h5>
+                    <p><i class="fas fa-globe me-2 text-danger"></i>País: <span id="profileCountry">—</span></p>
+                    <p><i class="fas fa-futbol me-2 text-danger"></i>Selección: <span id="profileFavorite">—</span></p>
+                    <p><i class="fas fa-star me-2 text-danger"></i>Puntos: <span id="profilePoints">0</span></p>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mt-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Seguidores</h5>
+                    <div id="followersList" class="d-flex flex-wrap gap-2">
+                        <span class="text-muted small">Cargando...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+  import { auth, db } from '../js/firebase-client.js';
+  import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+  import { doc, getDoc, collection, query, where,
+           getDocs, setDoc, deleteDoc, updateDoc, serverTimestamp }
+    from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+  const params    = new URLSearchParams(window.location.search);
+  const targetUid = params.get('uid');
+  let myUid       = null;
+  let followState = 'none'; // 'none' | 'pending' | 'following'
+
+  if (!targetUid) window.location.href = '/html/chats.html';
+
+  function makeAvatar(user, size=100, fontSize=36) {
+    if (user?.photoURL) {
+      return `<img src="${user.photoURL}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;" class="profile-img" alt="">`;
+    }
+    const name = user?.fullname || user?.displayName || user?.username || '?';
+    const initials = name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:#da3742;color:#fff;display:flex;align-items:center;justify-content:center;font-size:${fontSize}px;font-weight:700;">${initials}</div>`;
+  }
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.href = '/html/login.html'; return; }
+    myUid = user.uid;
+
+    if (targetUid === myUid) { window.location.href = '/html/perfil.html'; return; }
+
+    const snap = await getDoc(doc(db, 'users', targetUid));
+    if (!snap.exists()) { alert('Usuario no encontrado'); window.location.href = '/html/chats.html'; return; }
+
+    const data = snap.data();
+    document.getElementById('profileName').textContent     = data.fullname  || data.displayName || 'Usuario';
+    document.getElementById('profileUsername').textContent = '@' + (data.username || 'usuario');
+    document.getElementById('profileCountry').textContent  = data.country   || '—';
+    document.getElementById('profileFavorite').textContent = data.favoriteTeam || '—';
+    document.getElementById('profilePoints').textContent   = data.points    || 0;
+    document.getElementById('profileAvatarContainer').innerHTML = makeAvatar(data, 120, 42);
+    if (data.selectedRing) {
+      document.getElementById('profileRing').className = 'profile-ring ' + data.selectedRing;
+    }
+
+    await loadFollowers(targetUid);
+    await loadFollowing(targetUid);
+    await checkFollowState();
+
+    document.getElementById('messageBtn').addEventListener('click', () => {
+      window.location.href = `/html/chats.html?openChat=${targetUid}`;
+    });
+  });
+
+  async function checkFollowState() {
+    const followId = `${myUid}_${targetUid}`;
+    const followSnap = await getDoc(doc(db, 'follows', followId));
+    if (followSnap.exists()) { followState = 'following'; updateBtn(); return; }
+
+    const reqs = await getDocs(query(
+      collection(db, 'followRequests'),
+      where('fromUid', '==', myUid),
+      where('toUid',   '==', targetUid),
+      where('status',  '==', 'pending')
+    ));
+    followState = reqs.empty ? 'none' : 'pending';
+    updateBtn();
+  }
+
+  function updateBtn() {
+    const btn = document.getElementById('followBtn');
+    if (followState === 'following') {
+      btn.className = 'btn btn-outline-danger w-100 mb-2';
+      btn.innerHTML = '<i class="fas fa-user-minus me-2"></i>Dejar de seguir';
+    } else if (followState === 'pending') {
+      btn.className = 'btn btn-outline-secondary w-100 mb-2';
+      btn.innerHTML = '<i class="fas fa-clock me-2"></i>Solicitud enviada';
+    } else {
+      btn.className = 'btn btn-danger w-100 mb-2';
+      btn.innerHTML = '<i class="fas fa-user-plus me-2"></i>Seguir';
+    }
+  }
+
+  document.getElementById('followBtn').addEventListener('click', async () => {
+    const followId = `${myUid}_${targetUid}`;
+
+    if (followState === 'following') {
+      await deleteDoc(doc(db, 'follows', followId));
+      followState = 'none';
+      const c = parseInt(document.getElementById('followersCount').textContent)||0;
+      document.getElementById('followersCount').textContent = Math.max(0, c-1);
+    } else if (followState === 'pending') {
+      // Cancelar solicitud
+      const reqs = await getDocs(query(collection(db,'followRequests'),
+        where('fromUid','==',myUid), where('toUid','==',targetUid), where('status','==','pending')));
+      for (const d of reqs.docs) await deleteDoc(d.ref);
+      followState = 'none';
+    } else {
+      // Enviar solicitud
+      const reqRef = doc(collection(db, 'followRequests'));
+      await setDoc(reqRef, {
+        fromUid: myUid, toUid: targetUid,
+        status: 'pending', createdAt: serverTimestamp()
+      });
+      followState = 'pending';
+    }
+    updateBtn();
+  });
+
+  async function loadFollowers(uid) {
+    const snap = await getDocs(query(collection(db,'follows'), where('toUid','==',uid)));
+    document.getElementById('followersCount').textContent = snap.size;
+    const list = document.getElementById('followersList');
+    list.innerHTML = '';
+    for (const d of snap.docs) {
+      const uSnap = await getDoc(doc(db, 'users', d.data().fromUid));
+      if (!uSnap.exists()) continue;
+      const u = uSnap.data();
+      const badge = document.createElement('a');
+      badge.href = `/html/usuario.html?uid=${u.uid}`;
+      badge.className = 'badge bg-secondary p-2 text-decoration-none';
+      badge.textContent = u.username || u.displayName || 'Usuario';
+      list.appendChild(badge);
+    }
+  }
+
+  async function loadFollowing(uid) {
+    const snap = await getDocs(query(collection(db,'follows'), where('fromUid','==',uid)));
+    document.getElementById('followingCount').textContent = snap.size;
+  }
+</script>
+</body>
+</html>
